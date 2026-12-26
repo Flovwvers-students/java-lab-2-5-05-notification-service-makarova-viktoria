@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Set;
 
 public final class NotificationServiceTest {
+    private static final String EXPECTED_ADDRESS_FORMAT = "[%s -> %s]";
+
     private NotificationServiceTest() {
     }
 
@@ -59,7 +61,7 @@ public final class NotificationServiceTest {
 
     private static void checkBroadcastResults(String output, String annaEmail,
                                               String borisEmail, String borisPhone) {
-        check(output.contains("[EMAIL -> " + annaEmail + "]"),
+        check(output.contains(expectedAddress(EmailChannel.ID, annaEmail)),
                 "Email-канал должен сохранять адрес получателя в выводе.");
         check(output.contains("Анна, Email — доставлено."),
                 "Успешная отправка Email должна содержать имя пользователя.");
@@ -67,14 +69,18 @@ public final class NotificationServiceTest {
                 "Отсутствующий номер должен давать ошибку SMS.");
         check(output.contains("Борис, EMAIL — Пропущено."),
                 "Отключённый Email должен быть пропущен.");
-        check(!output.contains("[EMAIL -> " + borisEmail + "]"),
+        check(!output.contains(expectedAddress(EmailChannel.ID, borisEmail)),
                 "Email не должен отправляться пользователю с отключённым каналом.");
-        check(output.contains("[SMS -> " + borisPhone + "]"),
+        check(output.contains(expectedAddress(SmsChannel.ID, borisPhone)),
                 "SMS-канал должен сохранять номер получателя в выводе.");
         check(output.contains("Борис, SMS — доставлено."),
                 "Успешная отправка SMS должна содержать имя пользователя.");
         check(output.contains("Борис, Push — доставлено."),
                 "Успешная отправка Push должна содержать имя пользователя.");
+    }
+
+    private static String expectedAddress(String channelId, String destination) {
+        return String.format(EXPECTED_ADDRESS_FORMAT, channelId, destination);
     }
 
     private static void checkBlankContactsAreRejected(NotificationService service) {
