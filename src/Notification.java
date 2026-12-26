@@ -5,6 +5,7 @@ public abstract class Notification {
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Заголовок уведомления не должен быть пустым.");
         }
+
         this.title = title;
     }
 

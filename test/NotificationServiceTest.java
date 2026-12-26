@@ -1,26 +1,110 @@
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 
 public final class NotificationServiceTest {
-    private NotificationServiceTest() { }
+    private NotificationServiceTest() {
+    }
 
     public static void main(String[] args) {
-        NotificationService service = new NotificationService(List.of(
-                new EmailSender(), new SmsSender(), new PushSender()));
-        User user = new User("test-1", "Тест", null, "+70000000000",
-                Set.of(DeliveryChannel.EMAIL, DeliveryChannel.SMS));
-        List<DeliveryResult> results = service.broadcast(
-                List.of(user), new ClassroomChangeNotification("Расписание", "101"),
-                List.of(DeliveryChannel.EMAIL, DeliveryChannel.SMS, DeliveryChannel.PUSH));
+        String annaId = "u-1";
+        String annaName = "Анна";
+        String annaEmail = "anna@example.edu";
+        String annaPhone = null;
+        Set<String> annaChannels = Set.of(EmailChannel.ID, SmsChannel.ID);
+        User anna = new User(annaId, annaName, annaEmail, annaPhone, annaChannels);
 
-        check(results.size() == 3, "Должно быть три результата доставки.");
-        check(results.get(0).status() == DeliveryStatus.FAILED,
-                "Email без адреса должен завершиться ошибкой.");
-        check(results.get(1).status() == DeliveryStatus.DELIVERED,
-                "SMS с номером должен быть доставлен.");
-        check(results.get(2).status() == DeliveryStatus.SKIPPED,
-                "Отключённый Push должен быть пропущен.");
+        String borisId = "u-2";
+        String borisName = "Борис";
+        String borisEmail = "boris@example.edu";
+        String borisPhone = "+79990001122";
+        Set<String> borisChannels = Set.of(SmsChannel.ID, PushChannel.ID);
+        User boris = new User(borisId, borisName, borisEmail, borisPhone, borisChannels);
+        List<User> users = List.of(anna, boris);
+
+        String notificationTitle = "Расписание";
+        String classroomNumber = "304";
+        Notification notification = new ClassroomChangeNotification(
+                notificationTitle, classroomNumber);
+        List<NotificationChannel> channels = List.of(
+                new EmailChannel(), new SmsChannel(), new PushChannel());
+        NotificationService service = new NotificationService();
+
+        String actualOutput = captureBroadcastOutput(service, users, notification, channels);
+        checkBroadcastResults(actualOutput, annaEmail, borisEmail, borisPhone);
+        checkBlankContactsAreRejected(service);
+        checkNotificationValidation();
         System.out.println("Все проверки пройдены.");
+    }
+
+    private static String captureBroadcastOutput(NotificationService service, List<User> users,
+                                                  Notification notification,
+                                                  List<NotificationChannel> channels) {
+        ByteArrayOutputStream capturedBytes = new ByteArrayOutputStream();
+        PrintStream originalOutput = System.out;
+        PrintStream capturedOutput = new PrintStream(capturedBytes, true, StandardCharsets.UTF_8);
+
+        try {
+            System.setOut(capturedOutput);
+            service.broadcast(users, notification, channels);
+        } finally {
+            System.setOut(originalOutput);
+            capturedOutput.close();
+        }
+
+        return capturedBytes.toString(StandardCharsets.UTF_8);
+    }
+
+    private static void checkBroadcastResults(String output, String annaEmail,
+                                              String borisEmail, String borisPhone) {
+        check(output.contains("[EMAIL -> " + annaEmail + "]"),
+                "Email-канал должен сохранять адрес получателя в выводе.");
+        check(output.contains("Анна, Email — доставлено."),
+                "Успешная отправка Email должна содержать имя пользователя.");
+        check(output.contains("Анна, SMS — Ошибка доставки: отсутствует номер телефона."),
+                "Отсутствующий номер должен давать ошибку SMS.");
+        check(output.contains("Борис, EMAIL — Пропущено."),
+                "Отключённый Email должен быть пропущен.");
+        check(!output.contains("[EMAIL -> " + borisEmail + "]"),
+                "Email не должен отправляться пользователю с отключённым каналом.");
+        check(output.contains("[SMS -> " + borisPhone + "]"),
+                "SMS-канал должен сохранять номер получателя в выводе.");
+        check(output.contains("Борис, SMS — доставлено."),
+                "Успешная отправка SMS должна содержать имя пользователя.");
+        check(output.contains("Борис, Push — доставлено."),
+                "Успешная отправка Push должна содержать имя пользователя.");
+    }
+
+    private static void checkBlankContactsAreRejected(NotificationService service) {
+        String userId = "test-1";
+        String userName = "Тест";
+        String blankEmail = " ";
+        String blankPhone = "";
+        Set<String> enabledChannels = Set.of(EmailChannel.ID, SmsChannel.ID);
+        User user = new User(userId, userName, blankEmail, blankPhone, enabledChannels);
+        Notification testNotification = new ClassroomChangeNotification("Проверка", "101");
+        List<User> testUsers = List.of(user);
+        List<NotificationChannel> testChannels = List.of(new EmailChannel(), new SmsChannel());
+
+        String output = captureBroadcastOutput(service, testUsers, testNotification, testChannels);
+        check(output.contains("Тест, EMAIL — Ошибка доставки: отсутствует адрес электронной почты."),
+                "Пробельный Email должен считаться отсутствующим.");
+        check(output.contains("Тест, SMS — Ошибка доставки: отсутствует номер телефона."),
+                "Пустой телефон должен считаться отсутствующим.");
+    }
+
+    private static void checkNotificationValidation() {
+        boolean rejectedBlankTitle = false;
+
+        try {
+            new ClassroomChangeNotification(" ", "101");
+        } catch (IllegalArgumentException exception) {
+            rejectedBlankTitle = true;
+        }
+
+        check(rejectedBlankTitle, "Пустой заголовок уведомления должен отклоняться.");
     }
 
     private static void check(boolean condition, String message) {

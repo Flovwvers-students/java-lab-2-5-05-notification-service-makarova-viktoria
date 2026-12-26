@@ -4,12 +4,15 @@ public final class DeadlineReminderNotification extends Notification {
 
     public DeadlineReminderNotification(String title, String assignmentName, String deadlineDate) {
         super(title);
+
         if (assignmentName == null || assignmentName.isBlank()) {
             throw new IllegalArgumentException("Название работы не должно быть пустым.");
         }
+
         if (deadlineDate == null || deadlineDate.isBlank()) {
             throw new IllegalArgumentException("Дата сдачи не должна быть пустой.");
         }
+
         this.assignmentName = assignmentName;
         this.deadlineDate = deadlineDate;
     }

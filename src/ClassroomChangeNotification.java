@@ -3,9 +3,11 @@ public final class ClassroomChangeNotification extends Notification {
 
     public ClassroomChangeNotification(String title, String classroom) {
         super(title);
+
         if (classroom == null || classroom.isBlank()) {
             throw new IllegalArgumentException("Номер аудитории не должен быть пустым.");
         }
+
         this.classroom = classroom;
     }
 
