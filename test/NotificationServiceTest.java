@@ -84,7 +84,10 @@ public final class NotificationServiceTest {
         String blankPhone = "";
         Set<String> enabledChannels = Set.of(EmailChannel.ID, SmsChannel.ID);
         User user = new User(userId, userName, blankEmail, blankPhone, enabledChannels);
-        Notification testNotification = new ClassroomChangeNotification("Проверка", "101");
+        String testNotificationTitle = "Проверка";
+        String testClassroomNumber = "101";
+        Notification testNotification = new ClassroomChangeNotification(
+                testNotificationTitle, testClassroomNumber);
         List<User> testUsers = List.of(user);
         List<NotificationChannel> testChannels = List.of(new EmailChannel(), new SmsChannel());
 
@@ -97,9 +100,11 @@ public final class NotificationServiceTest {
 
     private static void checkNotificationValidation() {
         boolean rejectedBlankTitle = false;
+        String blankTitle = " ";
+        String validClassroomNumber = "101";
 
         try {
-            new ClassroomChangeNotification(" ", "101");
+            new ClassroomChangeNotification(blankTitle, validClassroomNumber);
         } catch (IllegalArgumentException exception) {
             rejectedBlankTitle = true;
         }
