@@ -1,6 +1,6 @@
 public final class EmailChannel implements NotificationChannel {
-    public static final String ID = "EMAIL";
     private static final String DISPLAY_NAME = "Email";
+    public static final String ID = "EMAIL";
 
     @Override
     public String id() {
@@ -15,7 +15,6 @@ public final class EmailChannel implements NotificationChannel {
             throw new NotificationDeliveryException("отсутствует адрес электронной почты");
         }
 
-        System.out.println("[" + id() + " -> " + email + "] " + message + " — "
-                + user.getName() + ", " + DISPLAY_NAME + " — доставлено.");
+        NotificationOutput.printSuccess(id(), email, message, user, DISPLAY_NAME);
     }
 }
