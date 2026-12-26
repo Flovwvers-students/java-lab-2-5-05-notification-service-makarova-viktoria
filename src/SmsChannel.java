@@ -1,6 +1,6 @@
 public final class SmsChannel implements NotificationChannel {
-    public static final String ID = "SMS";
     private static final String DISPLAY_NAME = "SMS";
+    public static final String ID = "SMS";
 
     @Override
     public String id() {
@@ -15,7 +15,6 @@ public final class SmsChannel implements NotificationChannel {
             throw new NotificationDeliveryException("отсутствует номер телефона");
         }
 
-        System.out.println("[" + id() + " -> " + phone + "] " + message + " — "
-                + user.getName() + ", " + DISPLAY_NAME + " — доставлено.");
+        NotificationOutput.printSuccess(id(), phone, message, user, DISPLAY_NAME);
     }
 }
