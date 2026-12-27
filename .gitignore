@@ -1,0 +1,13 @@
+# Java compiled files
+*.class
+out/
+build/
+target/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# macOS
+.DS_Store
